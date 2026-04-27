@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Interactions</p>
+        <h2>Keep every call, meeting, and email in one place.</h2>
+        <p class="muted">Log touchpoints separately so relationship history stays clean and easy to review.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ interactions|length }} activity logs</span>
+        <strong>Engagement Hub</strong>
+    </div>
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Log Interaction</h3>
+        </div>
+        <form action="{{ url_for('main.add_interaction') }}" method="post" class="crm-form">
+            <select name="customer_id" required>
+                <option value="">Select Customer</option>
+                {% for customer in customers %}
+                    <option value="{{ customer.id }}">{{ customer.company }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="interaction_type" placeholder="Call / Meeting / Email" required>
+            <input type="date" name="interaction_date">
+            <textarea name="summary" placeholder="Interaction summary" required></textarea>
+            <button type="submit">Log Activity</button>
+        </form>
+    </article>
+
+    <article class="panel table-panel">
+        <div class="panel-header">
+            <h3>Recent Interactions</h3>
+        </div>
+        <div class="activity-feed">
+            {% for interaction in interactions %}
+                <div class="activity-item">
+                    <strong>{{ interaction.customer.company }}</strong>
+                    <p>{{ interaction.interaction_type }} | {{ interaction.interaction_date }}</p>
+                    <span>{{ interaction.summary }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}

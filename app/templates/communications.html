@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Communication</p>
+        <h2>Centralize email, WhatsApp, calls, and customer chat history.</h2>
+        <p class="muted">Use one-click templates and keep every communication touchpoint tracked inside the CRM.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ communications|length }} communication logs</span>
+        <strong>Communication Hub</strong>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Emails</span>
+        <strong>{{ communication_counts.get('Email', 0) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>WhatsApp</span>
+        <strong>{{ communication_counts.get('WhatsApp', 0) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Calls</span>
+        <strong>{{ communication_counts.get('Call', 0) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Chat Logs</span>
+        <strong>{{ communication_counts.get('Chat', 0) }}</strong>
+    </article>
+</section>
+
+<section class="task-tabs" data-communication-tabs>
+    <div class="task-tab-buttons">
+        <button type="button" class="task-tab-button active" data-communication-tab="overview">Overview</button>
+        <button type="button" class="task-tab-button" data-communication-tab="email">Email & WhatsApp</button>
+        <button type="button" class="task-tab-button" data-communication-tab="calls">Calls</button>
+        <button type="button" class="task-tab-button" data-communication-tab="chat">Chat</button>
+    </div>
+
+    <div class="task-tab-panel active" data-communication-panel="overview">
+        <section class="panel-grid">
+            <article class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Feature Set</p>
+                        <h3>Communication Integration</h3>
+                    </div>
+                </div>
+                <div class="feature-points">
+                    <div class="feature-point">
+                        <strong>Email integration</strong>
+                        <p>Send and track customer emails directly from the portal.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>WhatsApp integration</strong>
+                        <p>Open ready-made WhatsApp outreach from the CRM, ideal for India-first workflows.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Call logs</strong>
+                        <p>Track incoming and outgoing call summaries and durations.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Chat history</strong>
+                        <p>Keep customer messages and notes in one visible history.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>One-click templates</strong>
+                        <p>Use prefilled communication templates to move faster.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Recent Communication</h3>
+                </div>
+                <div class="activity-feed">
+                    {% for log in communications[:10] %}
+                    <div class="activity-item">
+                        <strong>{{ log.customer.company if log.customer else log.contact_address }}</strong>
+                        <p>{{ log.channel }} | {{ log.direction }} | {{ log.created_at.strftime('%d %b %Y %H:%M') }}</p>
+                        <span>{{ log.message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-communication-panel="email">
+        <section class="panel-grid">
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>Send Email</h3>
+                </div>
+                <form action="{{ url_for('main.send_customer_email') }}" method="post" class="crm-form">
+                    <select name="customer_id" required>
+                        <option value="">Select Customer</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company }} | {{ customer.email }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="template_name" data-template-selector="email">
+                        <option value="">Select Template</option>
+                        {% for template_name, template in communication_templates.items() %}
+                            <option value="{{ template_name }}" data-subject="{{ template.subject }}" data-message="{{ template.message }}">{{ template_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="subject" placeholder="Email subject" data-template-subject="email" required>
+                    <textarea name="message" placeholder="Email message" data-template-message="email" required></textarea>
+                    <button type="submit">Send Email</button>
+                </form>
+            </article>
+
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>Open WhatsApp</h3>
+                </div>
+                <form action="{{ url_for('main.open_whatsapp_message') }}" method="post" class="crm-form">
+                    <select name="customer_id" required>
+                        <option value="">Select Customer</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company }} | {{ customer.phone }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="template_name" data-template-selector="whatsapp">
+                        <option value="">Select Template</option>
+                        {% for template_name, template in communication_templates.items() %}
+                            <option value="{{ template_name }}" data-message="{{ template.message }}">{{ template_name }}</option>
+                        {% endfor %}
+                    </select>
+                    <textarea name="message" placeholder="WhatsApp message" data-template-message="whatsapp" required></textarea>
+                    <button type="submit">Open WhatsApp</button>
+                </form>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-communication-panel="calls">
+        <section class="panel-grid">
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>Call Log</h3>
+                </div>
+                <form action="{{ url_for('main.add_call_log') }}" method="post" class="crm-form">
+                    <select name="customer_id" required>
+                        <option value="">Select Customer</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="direction" required>
+                        <option value="Outgoing">Outgoing</option>
+                        <option value="Incoming">Incoming</option>
+                    </select>
+                    <input type="text" name="duration" placeholder="Duration (e.g. 8 mins)">
+                    <textarea name="message" placeholder="Call summary" required></textarea>
+                    <button type="submit">Save Call Log</button>
+                </form>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Call History</h3>
+                </div>
+                <div class="activity-feed">
+                    {% for log in communications if log.channel == 'Call' %}
+                    <div class="activity-item">
+                        <strong>{{ log.customer.company if log.customer else log.contact_address }}</strong>
+                        <p>{{ log.direction }} | {{ log.extra_meta or 'No duration' }} | {{ log.created_at.strftime('%d %b %Y %H:%M') }}</p>
+                        <span>{{ log.message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-communication-panel="chat">
+        <section class="panel-grid">
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>Add Chat History</h3>
+                </div>
+                <form action="{{ url_for('main.add_chat_log') }}" method="post" class="crm-form">
+                    <select name="customer_id" required>
+                        <option value="">Select Customer</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="direction" required>
+                        <option value="Outgoing">Outgoing</option>
+                        <option value="Incoming">Incoming</option>
+                    </select>
+                    <textarea name="message" placeholder="Chat message / note" required></textarea>
+                    <button type="submit">Save Chat History</button>
+                </form>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Customer Chat History</h3>
+                </div>
+                <div class="activity-feed">
+                    {% for log in communications if log.channel in ['Chat', 'WhatsApp'] %}
+                    <div class="activity-item">
+                        <strong>{{ log.customer.company if log.customer else log.contact_address }}</strong>
+                        <p>{{ log.channel }} | {{ log.direction }} | {{ log.created_at.strftime('%d %b %Y %H:%M') }}</p>
+                        <span>{{ log.message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+</section>
+{% endblock %}

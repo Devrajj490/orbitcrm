@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Tasks & Activities</p>
+        <h2>Manage follow-ups, calls, meetings, and daily work from one cleaner section.</h2>
+        <p class="muted">Use the tabs below to switch between overview, task management, calendar, and reminder workflows.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ pending_tasks|length }} open tasks</span>
+        <strong>Activity Command Desk</strong>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Tasks Today</span>
+        <strong>{{ tasks_today_list|length }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Follow-Ups</span>
+        <strong>{{ task_type_counts.get('Follow-Up', 0) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Calls Scheduled</span>
+        <strong>{{ task_type_counts.get('Call', 0) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Meetings Tracked</span>
+        <strong>{{ task_type_counts.get('Meeting', 0) }}</strong>
+    </article>
+</section>
+
+<section class="task-tabs" data-task-tabs>
+    <div class="task-tab-buttons">
+        <button type="button" class="task-tab-button active" data-task-tab="overview">Overview</button>
+        <button type="button" class="task-tab-button" data-task-tab="manage">Manage</button>
+        <button type="button" class="task-tab-button" data-task-tab="calendar">Calendar</button>
+        <button type="button" class="task-tab-button" data-task-tab="reminders">Reminders</button>
+    </div>
+
+    <div class="task-tab-panel active" data-task-panel="overview">
+        <section class="panel-grid">
+            <article class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Main Features</p>
+                        <h3>Task & Activity Management</h3>
+                    </div>
+                </div>
+                <div class="feature-points">
+                    <div class="feature-point">
+                        <strong>Follow-up reminders</strong>
+                        <p>Create follow-up tasks tied to customers and upcoming actions.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Call scheduling</strong>
+                        <p>Plan calls with due date, time, and assignee.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Meeting tracking</strong>
+                        <p>Keep meeting tasks visible alongside customer activity.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Daily task dashboard</strong>
+                        <p>See what is due today and what is still pending.</p>
+                    </div>
+                    <div class="feature-point">
+                        <strong>Auto reminder idea</strong>
+                        <p>Queue reminders through WhatsApp or Email-style channels for due tasks.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Today's Activity Board</h3>
+                </div>
+                <div class="reminder-list">
+                    {% for task in tasks_today_list %}
+                    <div class="reminder-item {% if task.is_overdue %}overdue-item{% endif %}">
+                        <div>
+                            <strong>{{ task.title }}</strong>
+                            <p>{{ task.task_type }} | {{ task.assigned_to }}{% if task.customer %} | {{ task.customer.company }}{% endif %}</p>
+                            <span>{{ task.reminder_label }}</span>
+                        </div>
+                        <form action="{{ url_for('main.update_task_status', task_id=task.id) }}" method="post">
+                            <input type="hidden" name="status" value="Completed">
+                            <button type="submit" class="small-button">Complete</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-task-panel="manage">
+        <section class="panel-grid">
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>Add Task / Activity</h3>
+                </div>
+                <form action="{{ url_for('main.add_task') }}" method="post" class="crm-form">
+                    <select name="customer_id">
+                        <option value="">Select Customer (Optional)</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}">{{ customer.company }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="title" placeholder="Task Title" required>
+                    <select name="task_type" required>
+                        {% for task_type in task_types %}
+                            <option value="{{ task_type }}">{{ task_type }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="assigned_to" required>
+                        {% for member in team_members %}
+                            <option value="{{ member }}">{{ member }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="date" name="due_date" required>
+                    <input type="time" name="due_time">
+                    <select name="reminder_channel" required>
+                        {% for channel in reminder_channels %}
+                            <option value="{{ channel }}">{{ channel }}</option>
+                        {% endfor %}
+                    </select>
+                    <textarea name="notes" placeholder="Task notes"></textarea>
+                    <button type="submit">Create Task</button>
+                </form>
+            </article>
+
+            <article class="panel form-panel">
+                <div class="panel-header">
+                    <h3>{% if selected_task %}Edit Task{% else %}Select a Task to Edit{% endif %}</h3>
+                </div>
+                {% if selected_task %}
+                <form action="{{ url_for('main.update_task', task_id=selected_task.id) }}" method="post" class="crm-form">
+                    <select name="customer_id">
+                        <option value="">Select Customer (Optional)</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}" {% if selected_task.customer_id == customer.id %}selected{% endif %}>{{ customer.company }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="text" name="title" value="{{ selected_task.title }}" placeholder="Task Title" required>
+                    <select name="task_type" required>
+                        {% for task_type in task_types %}
+                            <option value="{{ task_type }}" {% if selected_task.task_type == task_type %}selected{% endif %}>{{ task_type }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="assigned_to" required>
+                        {% for member in team_members %}
+                            <option value="{{ member }}" {% if selected_task.assigned_to == member %}selected{% endif %}>{{ member }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="date" name="due_date" value="{{ selected_task.due_date }}" required>
+                    <input type="time" name="due_time" value="{{ selected_task.due_time.strftime('%H:%M') if selected_task.due_time else '' }}">
+                    <select name="reminder_channel" required>
+                        {% for channel in reminder_channels %}
+                            <option value="{{ channel }}" {% if selected_task.reminder_channel == channel %}selected{% endif %}>{{ channel }}</option>
+                        {% endfor %}
+                    </select>
+                    <textarea name="notes" placeholder="Task notes">{{ selected_task.notes or "" }}</textarea>
+                    <button type="submit">Update Task</button>
+                </form>
+                {% else %}
+                <p class="muted helper-copy">Use the Edit button in the task table to load a task here.</p>
+                {% endif %}
+            </article>
+        </section>
+
+        <section class="panel-grid lower">
+            <article class="panel table-panel">
+                <div class="panel-header">
+                    <h3>All Tasks & Activities</h3>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Customer</th>
+                                <th>Owner</th>
+                                <th>Due</th>
+                                <th>Reminder</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks %}
+                            <tr class="{% if task.is_overdue %}overdue-row{% endif %}">
+                                <td>{{ task.title }}</td>
+                                <td>{{ task.task_type }}</td>
+                                <td>{{ task.customer.company if task.customer else "-" }}</td>
+                                <td>{{ task.assigned_to }}</td>
+                                <td>{{ task.due_date }}{% if task.due_time %}<br>{{ task.due_time.strftime('%H:%M') }}{% endif %}</td>
+                                <td>{{ task.reminder_channel }}</td>
+                                <td>
+                                    <div class="stack-actions">
+                                        <span class="tag-chip">{{ task.status }}</span>
+                                        {% if task.status != "Completed" %}
+                                        <form action="{{ url_for('main.update_task_status', task_id=task.id) }}" method="post">
+                                            <input type="hidden" name="status" value="Completed">
+                                            <button type="submit" class="small-button">Mark Done</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="stack-actions">
+                                        <a class="action-link" href="{{ url_for('main.tasks_page', edit_task_id=task.id) }}">Edit</a>
+                                        <form action="{{ url_for('main.send_task_reminder', task_id=task.id) }}" method="post">
+                                            <button type="submit" class="link-button">Send Email</button>
+                                        </form>
+                                        <form action="{{ url_for('main.delete_task', task_id=task.id) }}" method="post" onsubmit="return confirm('Delete this task?');">
+                                            <button type="submit" class="link-button danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-task-panel="calendar">
+        <section class="panel-grid lower">
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Calendar View</h3>
+                </div>
+                <div class="calendar-grid">
+                    {% for due_date, day_tasks in calendar_tasks.items() %}
+                    <div class="calendar-day">
+                        <strong>{{ due_date }}</strong>
+                        {% for task in day_tasks %}
+                        <div class="calendar-task {% if task.is_overdue %}overdue-item{% endif %}">
+                            <span>{{ task.title }}</span>
+                            <small>{{ task.task_type }}{% if task.due_time %} | {{ task.due_time.strftime('%H:%M') }}{% endif %}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+
+    <div class="task-tab-panel" data-task-panel="reminders">
+        <section class="panel-grid lower">
+            <article class="panel">
+                <div class="panel-header">
+                    <h3>Auto Reminder Queue</h3>
+                </div>
+                <div class="reminder-list">
+                    {% for task in auto_reminders %}
+                    <div class="reminder-item {% if task.is_overdue %}overdue-item{% endif %}">
+                        <div>
+                            <strong>{{ task.title }}</strong>
+                            <p>{{ task.task_type }} | {{ task.assigned_to }}</p>
+                            <span>{{ task.reminder_channel }} reminder ready for {{ task.due_date }}</span>
+                        </div>
+                        <div class="stack-actions">
+                            <span class="tag-chip">{{ task.status }}</span>
+                            <form action="{{ url_for('main.send_task_reminder', task_id=task.id) }}" method="post">
+                                <button type="submit" class="small-button alt-button">Send Email</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+    </div>
+</section>
+{% endblock %}

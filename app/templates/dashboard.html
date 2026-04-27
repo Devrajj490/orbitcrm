@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Dashboard</p>
+        <h2>Your full CRM snapshot lives here.</h2>
+        <p class="muted">Use the sidebar buttons to jump between customers, deals, interactions, and deeper insights.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ today.strftime('%d %b %Y') }}</span>
+        <strong>Live CRM Overview</strong>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Total Customers</span>
+        <strong>{{ metrics.customers }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total Leads</span>
+        <strong>{{ metrics.leads }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Tasks Today</span>
+        <strong>{{ metrics.tasks_today }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Active Pipeline</span>
+        <strong>Rs {{ "{:,.0f}".format(metrics.active_pipeline) }}</strong>
+    </article>
+</section>
+
+<section class="panel-grid">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Lead Management</p>
+                <h3>Stage Snapshot</h3>
+            </div>
+        </div>
+        <div class="stage-list">
+            {% for stage, count in lead_stage_counts.items() %}
+                <div class="stage-row">
+                    <span>{{ stage }}</span>
+                    <strong>{{ count }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Auto Assignment</p>
+                <h3>Team Load Balance</h3>
+            </div>
+        </div>
+        <div class="stage-list">
+            {% for member, count in assigned_load.items() %}
+                <div class="stage-row">
+                    <span>{{ member }}</span>
+                    <strong>{{ count }} leads</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="panel-grid">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Daily Tasks</p>
+                <h3>Today's Activity Board</h3>
+            </div>
+        </div>
+        <div class="reminder-list">
+            {% for task in tasks_today_list %}
+            <div class="reminder-item">
+                <div>
+                    <strong>{{ task.title }}</strong>
+                    <p>{{ task.task_type }} | {{ task.assigned_to }}</p>
+                    <span>{{ task.reminder_label }}</span>
+                </div>
+                <span class="tag-chip">{{ task.status }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Smart Reminder</p>
+                <h3>Auto Reminder Queue</h3>
+            </div>
+        </div>
+        <div class="reminder-list">
+            {% for task in auto_reminders[:5] %}
+            <div class="reminder-item">
+                <div>
+                    <strong>{{ task.title }}</strong>
+                    <p>{{ task.task_type }} | {{ task.assigned_to }}</p>
+                    <span>{{ task.reminder_channel }} notification ready</span>
+                </div>
+                <span class="tag-chip">{{ task.due_date }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="panel-grid">
+    <article class="panel tall">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">At Risk Accounts</p>
+                <h3>Customer Health Spotlight</h3>
+            </div>
+        </div>
+        <div class="spotlight-list">
+            {% for customer in spotlight %}
+                <div class="spotlight-item">
+                    <div>
+                        <strong>{{ customer.company }}</strong>
+                        <p>{{ customer.status }} | {{ customer.assigned_to }}</p>
+                    </div>
+                    <span class="health-score">{{ customer.health_score }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel tall">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Today</p>
+                <h3>Smart Follow-Up Queue</h3>
+            </div>
+        </div>
+        <div class="queue-list">
+            {% for customer in follow_up_queue %}
+                <div class="queue-item">
+                    <div>
+                        <strong>{{ customer.company }}</strong>
+                        <p>Priority {{ customer.follow_up_priority }} | Next {{ customer.next_follow_up or "Not set" }}</p>
+                    </div>
+                    <span class="queue-tag">{{ customer.assigned_to }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}

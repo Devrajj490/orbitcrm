@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Sales Pipeline</p>
+        <h2>Move deals visually from proposal to closing.</h2>
+        <p class="muted">This workspace combines Kanban tracking, revenue forecasting, and follow-up reminders in one premium flow.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ deals|length }} opportunities</span>
+        <strong>Deal Tracking Hub</strong>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Forecast Revenue</span>
+        <strong>Rs {{ "{:,.0f}".format(forecast_total) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Won Revenue</span>
+        <strong>Rs {{ "{:,.0f}".format(metrics.won_revenue) }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Closing Soon</span>
+        <strong>{{ closing_soon|length }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Open Reminders</span>
+        <strong>{{ deal_reminders|length }}</strong>
+    </article>
+</section>
+
+<section class="panel-grid">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Main Features</p>
+                <h3>Sales Pipeline & Deal Tracking</h3>
+            </div>
+        </div>
+        <div class="feature-points">
+            <div class="feature-point">
+                <strong>Visual pipeline</strong>
+                <p>Kanban style board for a clearer premium workflow.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Deal stages</strong>
+                <p>Track every opportunity across Proposal, Negotiation, Closing, and Won.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Revenue forecasting</strong>
+                <p>See weighted pipeline totals based on deal probability.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Reminders & follow-ups</strong>
+                <p>Schedule the next action so no live deal goes cold.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Drag & drop UI</strong>
+                <p>Move cards between columns with a smoother, user-friendly premium feel.</p>
+            </div>
+        </div>
+    </article>
+
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Add Deal</h3>
+        </div>
+        <form action="{{ url_for('main.add_deal') }}" method="post" class="crm-form">
+            <select name="customer_id" required>
+                <option value="">Select Customer</option>
+                {% for customer in customers %}
+                    <option value="{{ customer.id }}">{{ customer.company }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="title" placeholder="Deal Title" required>
+            <input type="number" name="value" placeholder="Deal Value" step="0.01" required>
+            <select name="stage" required>
+                {% for stage in deal_stages %}
+                    <option value="{{ stage }}">{{ stage }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="close_date">
+            <input type="number" name="probability" placeholder="Probability %" min="0" max="100">
+            <button type="submit">Add Deal</button>
+        </form>
+    </article>
+</section>
+
+<section class="kanban-board" data-deal-board>
+    {% for stage in deal_stages %}
+    <article class="kanban-column" data-stage="{{ stage }}">
+        <div class="kanban-header">
+            <div>
+                <p class="eyebrow">{{ stage }}</p>
+                <h3>{{ deal_board[stage]|length }} deals</h3>
+            </div>
+        </div>
+        <div class="kanban-dropzone" data-stage="{{ stage }}">
+            {% for deal in deal_board[stage] %}
+            <div class="deal-card" draggable="true" data-deal-id="{{ deal.id }}">
+                <div class="deal-card-top">
+                    <strong>{{ deal.title }}</strong>
+                    <span class="tag-chip">{{ deal.customer.company }}</span>
+                </div>
+                <p class="muted">Value: Rs {{ "{:,.0f}".format(deal.value) }}</p>
+                <p class="muted">Forecast: Rs {{ "{:,.0f}".format(deal.forecast_value) }}</p>
+                <p class="muted">Close: {{ deal.close_date or "TBD" }}</p>
+                <p class="muted">Probability: {{ deal.probability }}%</p>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+    {% endfor %}
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel">
+        <div class="panel-header">
+            <h3>Deal Follow-Ups</h3>
+        </div>
+        <div class="reminder-list">
+            {% for reminder in deal_reminders %}
+            <div class="reminder-item">
+                <div>
+                    <strong>{{ reminder.deal.title }}</strong>
+                    <p>{{ reminder.note }}</p>
+                    <span>{{ reminder.reminder_date }}</span>
+                </div>
+                <form action="{{ url_for('main.complete_deal_reminder', reminder_id=reminder.id) }}" method="post">
+                    <button type="submit" class="small-button">Done</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Add Reminder</h3>
+        </div>
+        <form action="{{ url_for('main.add_deal_reminder', deal_id=deals[0].id if deals else 0) }}" method="post" class="crm-form dynamic-deal-reminder-form">
+            <select name="deal_id" data-reminder-deal-selector required>
+                <option value="">Select Deal</option>
+                {% for deal in deals %}
+                    <option value="{{ deal.id }}">{{ deal.title }} | {{ deal.customer.company }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="reminder_date" required>
+            <textarea name="note" placeholder="Follow-up note" required></textarea>
+            <button type="submit">Save Reminder</button>
+        </form>
+    </article>
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel table-panel">
+        <div class="panel-header">
+            <h3>Deal Table</h3>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Deal</th>
+                        <th>Stage</th>
+                        <th>Value</th>
+                        <th>Forecast</th>
+                        <th>Close Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deal in deals %}
+                        <tr>
+                            <td>{{ deal.customer.company }}</td>
+                            <td>{{ deal.title }}</td>
+                            <td>{{ deal.stage }}</td>
+                            <td>Rs {{ "{:,.0f}".format(deal.value) }}</td>
+                            <td>Rs {{ "{:,.0f}".format(deal.forecast_value) }}</td>
+                            <td>{{ deal.close_date or "TBD" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

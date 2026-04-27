@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Contacts</p>
+        <h2>Customer database with contact history and ownership.</h2>
+        <p class="muted">Store names, numbers, emails, customer history, and account ownership in one dedicated contact workspace.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ customers|length }} records</span>
+        <strong>Contact Database</strong>
+    </div>
+</section>
+
+<section class="stats-grid mini-stats">
+    <article class="stat-card">
+        <span>Contact Records</span>
+        <strong>{{ customers|length }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Total History Logs</span>
+        <strong>{{ interactions|length }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Assigned Owners</span>
+        <strong>{{ team_members|length }}</strong>
+    </article>
+</section>
+
+<section class="panel-grid lower customer-crud-grid">
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Add Customer</h3>
+        </div>
+        <form action="{{ url_for('main.add_customer') }}" method="post" class="crm-form">
+            <input type="text" name="name" placeholder="Contact Name" required>
+            <input type="text" name="company" placeholder="Company" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="text" name="phone" placeholder="Phone" required>
+            <input type="text" name="segment" placeholder="Segment" required>
+            <input type="text" name="status" placeholder="Status" required>
+            <input type="text" name="assigned_to" placeholder="Assigned To" required>
+            <input type="date" name="last_contacted">
+            <input type="date" name="next_follow_up">
+            <input type="date" name="renewal_date">
+            <input type="number" name="engagement_score" placeholder="Engagement Score" min="0" max="100">
+            <input type="number" name="open_tickets" placeholder="Open Tickets" min="0">
+            <textarea name="notes" placeholder="Notes"></textarea>
+            <button type="submit">Save Customer</button>
+        </form>
+    </article>
+
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>{% if selected_customer %}Edit Customer{% else %}Select a Customer to Edit{% endif %}</h3>
+        </div>
+        {% if selected_customer %}
+        <form action="{{ url_for('main.update_customer', customer_id=selected_customer.id) }}" method="post" class="crm-form">
+            <input type="text" name="name" value="{{ selected_customer.name }}" placeholder="Contact Name" required>
+            <input type="text" name="company" value="{{ selected_customer.company }}" placeholder="Company" required>
+            <input type="email" name="email" value="{{ selected_customer.email }}" placeholder="Email" required>
+            <input type="text" name="phone" value="{{ selected_customer.phone }}" placeholder="Phone" required>
+            <input type="text" name="segment" value="{{ selected_customer.segment }}" placeholder="Segment" required>
+            <input type="text" name="status" value="{{ selected_customer.status }}" placeholder="Status" required>
+            <input type="text" name="assigned_to" value="{{ selected_customer.assigned_to }}" placeholder="Assigned To" required>
+            <input type="date" name="last_contacted" value="{{ selected_customer.last_contacted }}">
+            <input type="date" name="next_follow_up" value="{{ selected_customer.next_follow_up }}">
+            <input type="date" name="renewal_date" value="{{ selected_customer.renewal_date }}">
+            <input type="number" name="engagement_score" value="{{ selected_customer.engagement_score }}" placeholder="Engagement Score" min="0" max="100">
+            <input type="number" name="open_tickets" value="{{ selected_customer.open_tickets }}" placeholder="Open Tickets" min="0">
+            <textarea name="notes" placeholder="Notes">{{ selected_customer.notes or "" }}</textarea>
+            <button type="submit">Update Customer</button>
+        </form>
+        {% else %}
+        <p class="muted helper-copy">Use the Edit button in the table to load a customer into this form.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel table-panel">
+        <div class="panel-header">
+            <h3>Customer Directory</h3>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Company</th>
+                        <th>Owner</th>
+                        <th>Status</th>
+                        <th>History</th>
+                        <th>Health</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                        <tr>
+                            <td>{{ customer.company }}</td>
+                            <td>{{ customer.assigned_to }}</td>
+                            <td>{{ customer.status }}</td>
+                            <td>{{ customer.history_count }}</td>
+                            <td>{{ customer.health_score }}</td>
+                            <td>
+                                <div class="table-actions">
+                                    <a class="action-link" href="{{ url_for('main.customers_page', edit_customer_id=customer.id) }}">Edit</a>
+                                    <form action="{{ url_for('main.delete_customer', customer_id=customer.id) }}" method="post" onsubmit="return confirm('Delete this customer and linked records?');">
+                                        <button type="submit" class="link-button danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

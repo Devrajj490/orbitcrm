@@ -1,0 +1,19 @@
+{% extends "auth.html" %}
+
+{% block content %}
+<div class="auth-copy">
+    <p class="eyebrow">Signup</p>
+    <h2>Create your OrbitCRM account</h2>
+    <p class="muted">Use these same credentials later to log in to the CRM portal.</p>
+</div>
+
+<form action="{{ url_for('main.signup') }}" method="post" class="crm-form auth-form">
+    <input type="text" name="full_name" placeholder="Full name" required>
+    <input type="email" name="email" placeholder="Email address" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <input type="password" name="confirm_password" placeholder="Confirm password" required>
+    <button type="submit">Create Account</button>
+</form>
+
+<p class="auth-switch">Already have an account? <a href="{{ url_for('main.login') }}">Log in</a></p>
+{% endblock %}

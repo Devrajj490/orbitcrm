@@ -1,0 +1,17 @@
+{% extends "auth.html" %}
+
+{% block content %}
+<div class="auth-copy">
+    <p class="eyebrow">Login</p>
+    <h2>Welcome back</h2>
+    <p class="muted">Sign in with the same email and password you used during signup.</p>
+</div>
+
+<form action="{{ url_for('main.login') }}" method="post" class="crm-form auth-form">
+    <input type="email" name="email" placeholder="Email address" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <button type="submit">Sign In</button>
+</form>
+
+<p class="auth-switch">New here? <a href="{{ url_for('main.signup') }}">Create an account</a></p>
+{% endblock %}

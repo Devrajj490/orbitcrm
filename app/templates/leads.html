@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-card">
+    <div>
+        <p class="eyebrow">Leads</p>
+        <h2>Capture, qualify, segment, and auto-assign every lead.</h2>
+        <p class="muted">This module covers lead capture, lead stages, smart tagging, and automatic team distribution.</p>
+    </div>
+    <div class="hero-badge">
+        <span>{{ leads|length }} active leads</span>
+        <strong>Lead Management</strong>
+    </div>
+</section>
+
+<section class="panel-grid">
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Main Features</p>
+                <h3>Contact & Leads Management</h3>
+            </div>
+        </div>
+        <div class="feature-points">
+            <div class="feature-point">
+                <strong>Customer database</strong>
+                <p>Store naam, number, email, owner, and customer history in one place.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Lead capture</strong>
+                <p>Use forms, manual entry, or CSV import to bring leads into the CRM.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Lead stages</strong>
+                <p>Move leads across New, Interested, and Converted with one tap.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Tagging & segmentation</strong>
+                <p>Label records like VIP, hot lead, or cold lead for faster filtering.</p>
+            </div>
+            <div class="feature-point">
+                <strong>Auto lead assignment</strong>
+                <p>New leads get distributed automatically to the team member with the lightest load.</p>
+            </div>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Stage View</p>
+                <h3>Lead Funnel Snapshot</h3>
+            </div>
+        </div>
+        <div class="stage-list">
+            {% for stage, count in lead_stage_counts.items() %}
+                <div class="stage-row">
+                    <span>{{ stage }}</span>
+                    <strong>{{ count }}</strong>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="panel-header top-space">
+            <div>
+                <p class="eyebrow">Assignment</p>
+                <h3>Team Distribution</h3>
+            </div>
+        </div>
+        <div class="stage-list">
+            {% for member in team_members %}
+                <div class="stage-row">
+                    <span>{{ member }}</span>
+                    <strong>{{ assigned_load.get(member, 0) }} leads</strong>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Manual Lead Capture</h3>
+        </div>
+        <form action="{{ url_for('main.add_lead') }}" method="post" class="crm-form">
+            <input type="text" name="name" placeholder="Lead Name" required>
+            <input type="text" name="company" placeholder="Company">
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="text" name="phone" placeholder="Phone Number" required>
+            <input type="text" name="source" placeholder="Source (Website Form / Referral / Manual Entry)" required>
+            <select name="stage" required>
+                {% for stage in lead_stages %}
+                    <option value="{{ stage }}">{{ stage }}</option>
+                {% endfor %}
+            </select>
+            <input type="text" name="tags" placeholder="Tags (VIP, hot lead, cold lead)">
+            <select name="assigned_to">
+                <option value="">Auto assign to team</option>
+                {% for member in team_members %}
+                    <option value="{{ member }}">{{ member }}</option>
+                {% endfor %}
+            </select>
+            <textarea name="notes" placeholder="Lead history / notes"></textarea>
+            <button type="submit">Capture Lead</button>
+        </form>
+    </article>
+
+    <article class="panel form-panel">
+        <div class="panel-header">
+            <h3>Import Leads</h3>
+        </div>
+        <form action="{{ url_for('main.import_leads') }}" method="post" enctype="multipart/form-data" class="crm-form">
+            <input type="file" name="lead_file" accept=".csv">
+            <textarea name="csv_text" placeholder="Or paste CSV data here instead of choosing a file"></textarea>
+            <p class="muted helper-copy">CSV columns supported: `name`, `company`, `email`, `phone`, `source`, `stage`, `tags`, `assigned_to`, `notes`</p>
+            <a href="{{ url_for('main.leads_template') }}" class="action-link">Download sample CSV</a>
+            <button type="submit">Import CSV</button>
+        </form>
+    </article>
+</section>
+
+<section class="panel-grid lower">
+    <article class="panel table-panel">
+        <div class="panel-header">
+            <h3>Lead Directory</h3>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Company</th>
+                        <th>Contact</th>
+                        <th>Source</th>
+                        <th>Tags</th>
+                        <th>Stage</th>
+                        <th>Owner</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lead in leads %}
+                        <tr>
+                            <td>{{ lead.name }}</td>
+                            <td>{{ lead.company or "-" }}</td>
+                            <td>{{ lead.phone }}<br>{{ lead.email }}</td>
+                            <td>{{ lead.source }}</td>
+                            <td>
+                                <div class="tag-list">
+                                    {% for tag in lead.tag_list %}
+                                        <span class="tag-chip">{{ tag }}</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td>{{ lead.stage }}</td>
+                            <td>{{ lead.assigned_to }}</td>
+                            <td>
+                                <div class="stack-actions">
+                                    <form action="{{ url_for('main.update_lead_stage', lead_id=lead.id) }}" method="post" class="inline-form">
+                                        <select name="stage">
+                                            {% for stage in lead_stages %}
+                                                <option value="{{ stage }}" {% if stage == lead.stage %}selected{% endif %}>{{ stage }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="small-button">Update</button>
+                                    </form>
+                                    {% if lead.stage != "Converted" %}
+                                    <form action="{{ url_for('main.convert_lead', lead_id=lead.id) }}" method="post">
+                                        <button type="submit" class="small-button alt-button">Convert</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}
